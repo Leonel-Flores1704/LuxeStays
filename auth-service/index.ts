@@ -615,7 +615,7 @@ const resolvers = {
 const server = new ApolloServer({ typeDefs, resolvers });
 
 startStandaloneServer(server, {
-  listen: { port: 4001 },
+  listen: { port: Number(process.env.PORT || 4001) },
   context: async ({ req }) => {
     const authHeader = req.headers.authorization || '';
     const token = authHeader.replace('Bearer ', '');

@@ -34,7 +34,7 @@ try {
   child=spawn(process.execPath,[resolve('frontend-hotel/node_modules/next/dist/bin/next'),'dev','--webpack','--hostname','127.0.0.1','--port',String(port)],{cwd:temp,windowsHide:true,env:{...process.env,NEXT_PUBLIC_PAGOS_API_URL:api,NEXT_TELEMETRY_DISABLED:'1',NEXT_FONT_GOOGLE_MOCKED_RESPONSES:mock,RABBITMQ_URL:'amqp://127.0.0.1:1'},stdio:['ignore','pipe','pipe']});
   let log='';child.stdout.on('data',x=>log=(log+x).slice(-6000));child.stderr.on('data',x=>log=(log+x).slice(-6000));
   for(let i=0;i<120&&!log.includes('Ready');i++){if(child.exitCode!==null)throw Error(log);await new Promise(r=>setTimeout(r,250));}
-  browser=await require('playwright-core').chromium.launch({channel:'msedge'});
+  browser=await require('playwright-core').chromium.launch({channel:process.platform==='win32'?'msedge':'chromium'});
   const page=await browser.newPage();page.setDefaultTimeout(60000);
   await page.route('**/*',r=>r.request().url().startsWith(base)||r.request().url().startsWith(api)?r.continue():r.abort());
   const jwt=require('../pagos-service/node_modules/jsonwebtoken');
@@ -98,4 +98,4 @@ try {
   assert.deepEqual(await db.$queryRawUnsafe("SELECT * FROM hotel_payment_attempt WHERE reservationId=204"),original);
   process.exitCode=0;
   console.log('PASS full Next dashboard -> payment review -> save -> reload; tenant admin denied; 204 preserved');
-}finally{simulator?.close();await graphql?.stop();await browser?.close();if(child?.pid&&child.exitCode===null){const kill=spawn('taskkill',['/PID',String(child.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});await once(kill,'exit');}server?.close();await db.$disconnect();}
+}finally{simulator?.close();await graphql?.stop();await browser?.close();if(child?.pid&&child.exitCode===null){if(process.platform==='win32'){const kill=spawn('taskkill',['/PID',String(child.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});await once(kill,'exit');}else{const stopped=once(child,'exit');child.kill('SIGTERM');await stopped;}}server?.close();await db.$disconnect();}

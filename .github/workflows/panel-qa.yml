@@ -1,4 +1,4 @@
-name: Pruebas del panel hotelero
+name: QA de LuxeStays
 on: [push, pull_request]
 permissions:
   contents: read
@@ -9,8 +9,8 @@ jobs:
       run:
         working-directory: frontend-hotel
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -18,3 +18,41 @@ jobs:
       - run: npm ci
       - run: npx --no-install tsc --noEmit --incremental false
       - run: node --test tests/menu-access.test.mjs
+      - run: npm run build
+
+  integration:
+    name: Integración de los siete servicios
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      database:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: fixture-ci-only
+          MARIADB_ROOT_HOST: "%"
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: "**/package-lock.json"
+      - name: Preparar herramientas de prueba
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y mariadb-client
+          echo "SOA_TEST_DATABASE_URL=mysql://root:fixture-ci-only@127.0.0.1:${{ job.services.database.ports['3306'] }}/soa_phase1_rehearsal_1" >> "$GITHUB_ENV"
+      - name: Instalar aplicaciones y generar clientes Prisma
+        run: |
+          export DATABASE_URL="$SOA_TEST_DATABASE_URL"
+          for app in frontend-hotel hotel-security auth-service catalogo-service reservaciones-service tarifas-service pagos-service facturacion-service notificaciones-service; do
+            (cd "$app" && npm ci --no-audit --no-fund && if [ -f prisma/schema.prisma ]; then npx --no-install prisma generate; fi)
+          done
+          cd hotel-security && npx --no-install playwright-core install --with-deps chromium
+      - name: Probar servicios con dos hoteles y proveedores simulados
+        run: node hotel-security/integration.mjs
