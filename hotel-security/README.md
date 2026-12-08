@@ -35,6 +35,10 @@ Para el menú, configurar en el servidor de Next.js RESTAURANTE_API_URL_<id> y R
 
 ## Pruebas y restauración
 
-Desde la raíz del monorepo, node hotel-security/integration.mjs crea un esquema local nuevo a partir de la estructura de la copia de ensayo, carga datos ficticios y ejecuta las pruebas de dos hoteles y navegador. El panel requiere Edge y Playwright como se indica arriba. node hotel-security/rehearse-restore.mjs restaura un respaldo de la copia en otro esquema y compara los datos de todas las tablas. Para volver a una versión previa en despliegue, detener escrituras y consumidores, verificar el punto de respaldo, restaurar en otro esquema y conciliar operaciones posteriores antes de cambiar la conexión. La prueba local de restauración no efectúa ese cambio.
+Desde la raíz del monorepo, `node hotel-security/integration.mjs` crea un esquema nuevo en MariaDB a partir del esquema Prisma y del SQL versionado, carga dos hoteles ficticios y ejecuta las pruebas. Usa una instancia local de prueba con permiso para crear bases y proporciona su conexión en `SOA_TEST_DATABASE_URL` con un nombre del tipo `soa_phase1_rehearsal_1`. El ejecutor crea otro esquema con un sufijo temporal para cada ejecución. En Windows usa el cliente de XAMPP y Edge. En Linux requiere el cliente MariaDB y Chromium instalado con `npx --no-install playwright-core install --with-deps chromium` desde `hotel-security`.
+
+En GitHub Actions, cada push o pull request ejecuta el build de producción del panel y una integración independiente con MariaDB efímera. La suite verifica autenticación y notificaciones por HTTP, aislamiento de catálogo y tarifas, pagos y facturación simulados, confirmación de reservaciones y conciliación desde el navegador.
+
+ node hotel-security/rehearse-restore.mjs restaura un respaldo de la copia en otro esquema y compara los datos de todas las tablas. Para volver a una versión previa en despliegue, detener escrituras y consumidores, verificar el punto de respaldo, restaurar en otro esquema y conciliar operaciones posteriores antes de cambiar la conexión. La prueba local de restauración no efectúa ese cambio.
 
 Instala las dependencias de pruebas con `npm ci` dentro de `hotel-security` antes de ejecutar los ensayos de navegador.
