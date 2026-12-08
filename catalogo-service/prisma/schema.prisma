@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// --- ENTERPRISE DATA MODEL (SOA) ---
+
+enum Rol {
+  ADMIN
+  HUESPED
+}
+
+enum Plan {
+  GOLD
+  SILVER
+  BRONZE
+}
+
+model Tenant {
+  id     Int    @id @default(autoincrement())
+  plan   Plan   @default(BRONZE)
+  activo Boolean @default(true)
+
+  @@map("tenants")
+}
+
+model Usuario {
+  id             BigInt   @id @default(autoincrement())
+  nombre         String   @db.VarChar(100)
+  apellidos      String?  @db.VarChar(100)
+  email          String   @unique @db.VarChar(150)
+  password_hash  String   @db.VarChar(255)
+  activo         Boolean  @default(true)
+  rol            Rol      @default(HUESPED)
+  creado_en      DateTime @default(now())
+  actualizado_en DateTime @updatedAt
+  tenantId       Int?
+
+  @@index([tenantId])
+  @@map("usuarios")
+}
+
+model Habitacion {
+  id            Int           @id @default(autoincrement())
+  nombre        String        @db.VarChar(100)
+  descripcion   String?       @db.Text
+  precio        Decimal       @db.Decimal(10, 2)
+  disponible    Boolean       @default(true)
+  imagen        String?       @db.VarChar(500)
+  tenantId      Int?
+
+  @@index([tenantId])
+  @@map("habitaciones")
+}
+
+model Reservacion {
+  id             Int        @id @default(autoincrement())
+  usuarioId      BigInt
+  usuarioNombre  String?    @db.VarChar(201)
+  usuarioEmail   String?    @db.VarChar(150)
+  habitacionId   Int
+  fechaEntrada   DateTime
+  fechaSalida    DateTime
+  estado         String     @default("APARTADA")
+  expiracionPago DateTime   @default(now())
+  tenantId       Int?
+  checkInAt      DateTime?
+
+  @@index([tenantId])
+  @@index([tenantId, habitacionId, estado, fechaEntrada, fechaSalida], map: "res_tenant_room_state_dates_idx")
+  @@map("reservaciones")
+}
+
+model ConektaPayment {
+  id                  Int       @id @default(autoincrement())
+  reference           String?   @unique @db.VarChar(64)
+  conekta_order_id    String?   @db.VarChar(64)
+  conekta_checkout_id String?   @db.VarChar(64)
+  checkout_url        String?   @db.Text
+  customer_name       String?   @db.VarChar(150)
+  customer_email      String?   @db.VarChar(150)
+  customer_phone      String?   @db.VarChar(30)
+  payment_method      String?   @db.VarChar(30)
+  amount              Int?
+  currency            String?   @default("MXN") @db.Char(3)
+  status              String?   @default("pending") @db.VarChar(20)
+  cart_snapshot       String?   @db.Text
+  metadata            String?   @db.Text
+  raw_order           String?   @db.LongText
+  venta_id            Int?
+  usuario_id          Int?
+  check_attempts      Int?      @default(0)
+  locked_at           DateTime? @db.DateTime(0)
+  locked_by           String?   @db.VarChar(64)
+  next_check_at       DateTime? @db.DateTime(0)
+  last_check_at       DateTime? @db.DateTime(0)
+  created_at          DateTime? @default(now()) @db.DateTime(0)
+  updated_at          DateTime? @default(now()) @updatedAt @db.DateTime(0)
+
+  @@index([reference])
+  @@index([conekta_order_id])
+  @@index([status])
+  @@index([next_check_at])
+  @@map("conekta_payments")
+}
+

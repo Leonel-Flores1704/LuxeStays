@@ -1,0 +1,43 @@
+{
+  "name": "facturacion-service",
+  "version": "1.0.0",
+  "description": "Microservicio SOA de Facturación Electrónica CFDI 4.0 con PAC Profact",
+  "main": "index.ts",
+  "type": "module",
+  "scripts": {
+    "start": "tsx index.ts",
+    "dev": "tsx watch index.ts"
+  },
+  "keywords": [
+    "soa",
+    "facturacion",
+    "cfdi4.0",
+    "profact",
+    "sat"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "@types/jsonwebtoken": "^9.0.10",
+    "amqplib": "^2.4.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "jsonwebtoken": "^9.0.3",
+    "pdfkit": "^0.15.0",
+    "prisma": "^6.19.3",
+    "qrcode": "^1.5.4",
+    "xmlbuilder2": "^4.0.3"
+  },
+  "devDependencies": {
+    "@types/amqplib": "^0.10.8",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^26.6.4",
+    "@types/pdfkit": "^0.13.9",
+    "@types/qrcode": "^1.5.5",
+    "tsx": "^4.23.15",
+    "typescript": "^5.8.2"
+  }
+}

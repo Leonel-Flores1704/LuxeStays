@@ -1,0 +1,41 @@
+{
+  "name": "tarifas-service",
+  "version": "1.0.0",
+  "description": "Servicio SOA de Tarifas, Temporadas, Impuestos (19% IVA/ISH) y Cupones",
+  "main": "index.ts",
+  "type": "module",
+  "scripts": {
+    "start": "tsx index.ts",
+    "dev": "tsx watch index.ts",
+    "seed": "tsx prisma/seed.ts"
+  },
+  "keywords": [
+    "soa",
+    "tarifas",
+    "hotel",
+    "graphql",
+    "apollo"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@apollo/server": "^4.11.3",
+    "@prisma/client": "^6.19.3",
+    "amqplib": "^2.4.2",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^4.22.3",
+    "graphql": "^16.14.2",
+    "jsonwebtoken": "^9.0.3",
+    "prisma": "^6.19.3"
+  },
+  "devDependencies": {
+    "@types/amqplib": "^0.10.8",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.25",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^26.6.4",
+    "tsx": "^4.23.15",
+    "typescript": "^5.8.2"
+  }
+}

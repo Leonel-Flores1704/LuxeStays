@@ -1,0 +1,239 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// =======================================================
+// MODELOS COMPARTIDOS SOA (NO TOCAR - ASEGURA LA INTEGRIDAD)
+// =======================================================
+
+enum Rol {
+  ADMIN
+  HUESPED
+}
+
+model Usuario {
+  id             BigInt   @id @default(autoincrement())
+  nombre         String   @db.VarChar(100)
+  apellidos      String?  @db.VarChar(100)
+  email          String   @unique @db.VarChar(150)
+  password_hash  String   @db.VarChar(255)
+  activo         Boolean  @default(true)
+  rol            Rol      @default(HUESPED)
+  creado_en      DateTime @default(now())
+  actualizado_en DateTime @updatedAt
+
+  tenantId Int?
+  @@map("usuarios")
+}
+
+model Habitacion {
+  id          Int     @id @default(autoincrement())
+  nombre      String  @db.VarChar(100)
+  descripcion String? @db.Text
+  precio      Decimal @db.Decimal(10, 2)
+  disponible  Boolean @default(true)
+  imagen      String? @db.VarChar(500)
+
+  tenantId Int?
+  @@map("habitaciones")
+}
+
+model Reservacion {
+  id             Int      @id @default(autoincrement())
+  usuarioId      BigInt
+  habitacionId   Int
+  fechaEntrada   DateTime
+  fechaSalida    DateTime
+  estado         String   @default("APARTADA")
+  expiracionPago DateTime @default(now())
+
+  tenantId Int?
+  factura Factura?
+  @@map("reservaciones")
+}
+
+model ConektaPayment {
+  id                  Int       @id @default(autoincrement())
+  reference           String?   @unique @db.VarChar(64)
+  conekta_order_id    String?   @db.VarChar(64)
+  conekta_checkout_id String?   @db.VarChar(64)
+  checkout_url        String?   @db.Text
+  customer_name       String?   @db.VarChar(150)
+  customer_email      String?   @db.VarChar(150)
+  customer_phone      String?   @db.VarChar(30)
+  payment_method      String?   @db.VarChar(30)
+  amount              Int?
+  currency            String?   @default("MXN") @db.Char(3)
+  status              String?   @default("pending") @db.VarChar(20)
+  cart_snapshot       String?   @db.Text
+  metadata            String?   @db.Text
+  raw_order           String?   @db.LongText
+  venta_id            Int?
+  usuario_id          Int?
+  check_attempts      Int?      @default(0)
+  locked_at           DateTime? @db.DateTime(0)
+  locked_by           String?   @db.VarChar(64)
+  next_check_at       DateTime? @db.DateTime(0)
+  last_check_at       DateTime? @db.DateTime(0)
+  created_at          DateTime? @default(now()) @db.DateTime(0)
+  updated_at          DateTime? @default(now()) @updatedAt @db.DateTime(0)
+
+  @@index([reference])
+  @@index([conekta_order_id])
+  @@index([status])
+  @@index([next_check_at])
+  @@map("conekta_payments")
+}
+
+model Temporada {
+  id             Int      @id @default(autoincrement())
+  nombre         String   @db.VarChar(100)
+  descripcion    String?  @db.Text
+  fechaInicio    DateTime
+  fechaFin       DateTime
+  multiplicador  Decimal  @default(1.00) @db.Decimal(5, 2)
+  prioridad      Int      @default(1)
+  activa         Boolean  @default(true)
+  creado_en      DateTime @default(now())
+  actualizado_en DateTime @updatedAt
+
+  @@map("temporadas")
+}
+
+model Cupon {
+  id               Int      @id @default(autoincrement())
+  codigo           String   @unique @db.VarChar(50)
+  descripcion      String?  @db.VarChar(255)
+  tipo             String   @default("PORCENTAJE") @db.VarChar(20)
+  valor            Decimal  @db.Decimal(10, 2)
+  descuentoMaximo  Decimal? @db.Decimal(10, 2)
+  montoMinimo      Decimal? @default(0.00) @db.Decimal(10, 2)
+  usosMaximos      Int?     @default(100)
+  usosActuales     Int      @default(0)
+  fechaInicio      DateTime @default(now())
+  fechaVencimiento DateTime
+  activo           Boolean  @default(true)
+  creado_en        DateTime @default(now())
+  actualizado_en   DateTime @updatedAt
+
+  @@map("cupones")
+}
+
+model HistorialCotizacion {
+  id             Int      @id @default(autoincrement())
+  habitacionId   Int
+  fechaEntrada   DateTime
+  fechaSalida    DateTime
+  noches         Int
+  subtotalBase   Decimal  @db.Decimal(10, 2)
+  descuento      Decimal  @default(0.00) @db.Decimal(10, 2)
+  cuponCodigo    String?  @db.VarChar(50)
+  subtotalNeto   Decimal  @db.Decimal(10, 2)
+  iva            Decimal  @db.Decimal(10, 2)
+  ish            Decimal  @db.Decimal(10, 2)
+  impuestosTotal Decimal  @db.Decimal(10, 2)
+  total          Decimal  @db.Decimal(10, 2)
+  creado_en      DateTime @default(now())
+
+  @@map("historial_cotizaciones")
+}
+
+model Notificacion {
+  id             Int       @id @default(autoincrement())
+  usuarioId      BigInt?
+  tipo           String    @db.VarChar(50)
+  titulo         String    @db.VarChar(150)
+  mensaje        String    @db.Text
+  leida          Boolean   @default(false)
+  paraAdmin      Boolean   @default(false)
+  reservacionId  Int?
+  habitacionId   Int?
+  monto          Decimal?  @db.Decimal(10, 2)
+  creado_en      DateTime  @default(now())
+  actualizado_en DateTime  @updatedAt
+
+  @@index([usuarioId])
+  @@index([paraAdmin])
+  @@index([leida])
+  @@map("notificaciones")
+}
+
+// =======================================================
+// MODELOS EXCLUSIVOS DE FACTURACIÓN CFDI 4.0
+// =======================================================
+
+model ConfiguracionEmisor {
+  id                 Int      @id @default(autoincrement())
+  tenantId           Int?     @unique
+  rfc                String   @unique @db.VarChar(13)
+  nombreRazonSocial  String   @db.VarChar(150)
+  regimenFiscal      String   @db.VarChar(10)
+  codigoPostal       String   @db.VarChar(10)
+  
+  cerBase64          String?   @db.LongText
+  keyBase64          String?   @db.LongText
+  contrasenaKey      String?   @db.VarChar(255)
+  
+  fechaActualizacion DateTime @updatedAt
+
+  @@map("configuracion_emisor")
+}
+
+model Factura {
+  id                      Int           @id @default(autoincrement())
+  reservacionId           Int           @unique
+  reservacion Reservacion @relation(fields: [reservacionId], references: [id], onDelete: Restrict)
+  
+  rfcReceptor             String        @db.VarChar(13)
+  nombreReceptor          String        @db.VarChar(150)
+  domicilioFiscalReceptor String?       @db.VarChar(10)
+  regimenFiscalReceptor   String?       @db.VarChar(10)
+  usoCfdi                 String        @db.VarChar(10)
+  
+  serie                   String?       @db.VarChar(10)
+  folio                   String?       @db.VarChar(20)
+  formaPago               String?       @db.VarChar(10)
+  metodoPago              String?       @default("PUE") @db.VarChar(10)
+  
+  subtotal                Decimal?      @db.Decimal(10, 2)
+  montoIva                Decimal?      @db.Decimal(10, 2)
+  montoIsh                Decimal?      @db.Decimal(10, 2)
+  montoTotal              Decimal       @db.Decimal(10, 2)
+  
+  uuid                    String        @unique @db.VarChar(36)
+  xmlTimbrado             String        @db.LongText
+  cadenaOriginalTimbre    String?       @db.LongText
+  codigoQr                String?       @db.LongText
+  
+  estado                  EstadoFactura @default(TIMBRADA)
+  fechaTimbrado           DateTime      @default(now())
+  
+  motivoCancelacion       String?       @db.VarChar(10)
+  acuseCancelacion        String?       @db.LongText
+
+  @@map("facturas")
+}
+
+enum EstadoFactura {
+  TIMBRADA
+  CANCELADA
+  PENDIENTE_CANCELACION
+}
+model Tenant {
+  id Int @id @default(autoincrement())
+  rfc String? @unique @db.VarChar(13)
+  plan Plan
+  activo Boolean @default(true)
+  @@map("tenants")
+}
+
+enum Plan {
+  BRONZE
+  SILVER
+  GOLD
+}

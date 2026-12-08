@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `usuarios` ADD COLUMN `rol` ENUM('ADMIN', 'HUESPED') NOT NULL DEFAULT 'HUESPED';
