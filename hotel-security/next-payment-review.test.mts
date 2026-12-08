@@ -34,7 +34,7 @@ try {
   child=spawn(process.execPath,[resolve('frontend-hotel/node_modules/next/dist/bin/next'),'dev','--webpack','--hostname','127.0.0.1','--port',String(port)],{cwd:temp,windowsHide:true,env:{...process.env,NEXT_PUBLIC_PAGOS_API_URL:api,NEXT_TELEMETRY_DISABLED:'1',NEXT_FONT_GOOGLE_MOCKED_RESPONSES:mock,RABBITMQ_URL:'amqp://127.0.0.1:1'},stdio:['ignore','pipe','pipe']});
   let log='';child.stdout.on('data',x=>log=(log+x).slice(-6000));child.stderr.on('data',x=>log=(log+x).slice(-6000));
   for(let i=0;i<120&&!log.includes('Ready');i++){if(child.exitCode!==null)throw Error(log);await new Promise(r=>setTimeout(r,250));}
-  browser=await require(join(tmpdir(),'hotel-browser-qa/node_modules/playwright-core')).chromium.launch({channel:'msedge'});
+  browser=await require('playwright-core').chromium.launch({channel:'msedge'});
   const page=await browser.newPage();page.setDefaultTimeout(60000);
   await page.route('**/*',r=>r.request().url().startsWith(base)||r.request().url().startsWith(api)?r.continue():r.abort());
   const jwt=require('../pagos-service/node_modules/jsonwebtoken');

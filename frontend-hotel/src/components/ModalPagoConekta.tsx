@@ -134,6 +134,7 @@ export function ModalPagoConekta({
     setLoading(true);
 
     if (!CONEKTA_PUBLIC_KEY) {
+      setLoading(false);
       setErrorMsg("Falta configurar la clave pública de Conekta para el pago con tarjeta.");
       return;
     }

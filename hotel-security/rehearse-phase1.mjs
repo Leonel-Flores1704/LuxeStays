@@ -77,7 +77,7 @@ isolated(read('./rate-tenants.sql'));
 isolated(read('./late-payment-review.sql'));
 isolated(read('./historical-fixtures.sql'));
 url.pathname = '/' + target;
-const test = spawnSync(process.execPath, ['--import', 'tsx', '--test', 'hotel-security/phase1.test.mts'], {
+const test = spawnSync(process.execPath, [fileURLToPath(new URL('../pagos-service/node_modules/tsx/dist/cli.mjs',import.meta.url)), '--test', 'hotel-security/phase1.test.mts'], {
   cwd: root, env: { ...process.env, SOA_TEST_DATABASE_URL: url.href }, stdio: 'inherit', timeout: 60000
 });
 assert.equal(query(source, fingerprint), before);

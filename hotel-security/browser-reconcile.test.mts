@@ -26,7 +26,7 @@ try {
   const api=await listen(app);
   const bundle=await require('esbuild').build({stdin:{contents:"import React from 'react';import {createRoot} from 'react-dom/client';import Page from './src/app/admin/revision-historica/page';createRoot(document.getElementById('root')).render(<Page/>);",resolveDir:process.cwd()+'/frontend-hotel',loader:'tsx'},bundle:true,jsx:'automatic',tsconfig:'frontend-hotel/tsconfig.json',define:{'process.env.NEXT_PUBLIC_PAGOS_API_URL':JSON.stringify(api),'process.env.NODE_ENV':'"production"'},write:false});
   const ui=await listen(createServer((req,res)=>{if(req.url==='/app.js'){res.setHeader('Content-Type','application/javascript');res.end(bundle.outputFiles[0].contents);}else res.end('<!doctype html><div id="root"></div><script src="/app.js"></script>');}));
-  const {chromium}=require(join(tmpdir(),'hotel-browser-qa/node_modules/playwright-core'));
+  const {chromium}=require('playwright-core');
   browser=await chromium.launch({channel:'msedge',headless:true});
   const page=await browser.newPage();
   await page.route('**/*',route=>route.request().url().startsWith(ui)||route.request().url().startsWith(api)?route.continue():route.abort());
