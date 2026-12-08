@@ -1,0 +1,20 @@
+name: Pruebas del panel hotelero
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  panel:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: frontend-hotel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend-hotel/package-lock.json
+      - run: npm ci
+      - run: npx --no-install tsc --noEmit --incremental false
+      - run: node --test tests/menu-access.test.mjs
